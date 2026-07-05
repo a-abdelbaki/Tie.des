@@ -61,6 +61,7 @@
   .palette.open{display:grid}
   .palette .p{aspect-ratio:1;border-radius:7px;border:1px solid rgba(0,0,0,.12);cursor:pointer}
   .palette .p:hover{transform:scale(1.08)}
+  .palette input.pcustom{grid-column:1/-1;height:26px;width:100%;padding:2px;border:1px solid var(--line);border-radius:7px;cursor:pointer;background:#fff}
   .addbtn{background:var(--soft);color:var(--coral);border:1px dashed var(--coral);border-radius:11px;padding:9px;width:100%;font-weight:600;cursor:pointer;font-size:12.5px;font-family:var(--font)}
 
   .starbtn{border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;padding:8px 12px;font-weight:600;font-size:12.5px;color:var(--coral);font-family:var(--font)}
@@ -170,7 +171,8 @@
     </div>
     <div id="motifCtl" style="display:none">
       <div class="field"><label>Layout</label>
-        <div class="segbtn"><button id="segSingle" class="on">Single</button><button id="segRepeat">Repeat</button></div>
+        <div class="segbtn"><button id="segSingle" class="on">Single</button><button id="segRepeat">Repeat</button><button id="segStripe">Stripe</button></div>
+        <div class="hint">Stripe = the motif repeated in diagonal lines, following the stripe direction.</div>
       </div>
       <div class="field">
         <label>Position &amp; size <span class="hint" style="display:inline">— ↺ resets each</span></label>
@@ -233,6 +235,7 @@
     </div>
     <div class="btns printhide">
       <button class="act primary" onclick="downloadPNG()">Download (A4)</button>
+      <button class="act ghost" onclick="downloadSVG()">Download SVG (Affinity)</button>
       <button class="act ghost" onclick="window.print()">Print / PDF (A4)</button>
       <button class="act ghost" onclick="resetAll()">Clear all</button>
     </div>
@@ -303,6 +306,7 @@ function renderColours(){
     box.appendChild(row);
     const pal=document.createElement('div');pal.className='palette'+(openIdx===i?' open':'');pal.dataset.i=i;
     PALETTE.forEach(p=>{const s=document.createElement('div');s.className='p';s.style.background=p[1];s.title=p[0];s.onclick=()=>pick(i,p);pal.appendChild(s);});
+    const cu=document.createElement('input');cu.type='color';cu.className='pcustom';cu.value=c.hex;cu.title='Custom colour';cu.onchange=()=>{colours[i]={name:'Custom',hex:cu.value,pantone:'',ref:colours[i].ref};openIdx=i;renderColours();};pal.appendChild(cu);
     box.appendChild(pal);
   });
   box.querySelectorAll('.sw,.cname').forEach(n=>n.onclick=()=>{const i=+n.dataset.i;selected=i;openIdx=(openIdx===i?-1:i);renderColours();});
@@ -328,15 +332,17 @@ function readImg(input,cb){const f=input.files[0];if(!f)return;const r=new FileR
 el('motifFile').addEventListener('change',function(){readImg(this,d=>setMotif(d,false));});
 el('useStar').onclick=()=>setMotif(starURL(starTo()),true);
 el('clearMotif').onclick=()=>{motifData=null;motifIsStar=false;el('motifBox').innerHTML='Click to upload<br><span class="hint">PNG, transparent background</span>';el('motifCtl').style.display='none';draw();};
-el('segSingle').onclick=()=>{motifLayout='single';el('segSingle').classList.add('on');el('segRepeat').classList.remove('on');el('capRow').style.display='none';draw();};
-el('segRepeat').onclick=()=>{motifLayout='repeat';el('segRepeat').classList.add('on');el('segSingle').classList.remove('on');el('capRow').style.display='';draw();};
+function setLayout(m){motifLayout=m;['single','repeat','stripe'].forEach(k=>el('seg'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===m));el('capRow').style.display=(m==='single')?'none':'';draw();}
+el('segSingle').onclick=()=>setLayout('single');
+el('segRepeat').onclick=()=>setLayout('repeat');
+el('segStripe').onclick=()=>setLayout('stripe');
 el('mcSame').onclick=()=>{motifColourMode='same';el('mcSame').classList.add('on');el('mcChange').classList.remove('on');el('mcEditor').style.display='none';refreshStar();draw();};
 el('mcChange').onclick=()=>{motifColourMode='change';el('mcChange').classList.add('on');el('mcSame').classList.remove('on');el('mcEditor').style.display='';refreshStar();draw();};
 ['mX','mY','mSize','mRot','mDensity'].forEach(id=>el(id).addEventListener('input',draw));
 document.querySelectorAll('.reset').forEach(b=>b.onclick=()=>{const id=b.dataset.r;el(id).value=DEF[id];draw();});
 function resetAll(){ if(confirm('Clear all and start a new design?')) location.reload(); }
 
-function fillPalette(pal,cb){pal.innerHTML='';PALETTE.forEach(p=>{const s=document.createElement('div');s.className='p';s.style.background=p[1];s.title=p[0];s.onclick=()=>cb(p);pal.appendChild(s);});}
+function fillPalette(pal,cb){pal.innerHTML='';PALETTE.forEach(p=>{const s=document.createElement('div');s.className='p';s.style.background=p[1];s.title=p[0];s.onclick=()=>cb(p);pal.appendChild(s);});const cu=document.createElement('input');cu.type='color';cu.className='pcustom';cu.value='#888888';cu.title='Custom colour';cu.onchange=()=>cb(['Custom',cu.value,'']);pal.appendChild(cu);}
 function renderMotifColours(){
   const box=el('motifColours');box.innerHTML='';
   motifColours.forEach((m,i)=>{
@@ -368,8 +374,14 @@ function drawMotifInto(g){
   const cx=+v('mX'),cy=+v('mY'),s=+v('mSize'),rot=+v('mRot');
   if(motifLayout==='single'){g.setAttribute('transform',`rotate(${rot} ${cx} ${cy})`);add(cx,cy,s);}
   else{const dens=+v('mDensity'),gl=s*0.5,dx=cx-DEF.mX,dy=cy-DEF.mY;
-    g.setAttribute('transform',`translate(${dx} ${dy}) rotate(${rot} 270 300)`);
-    const step=Math.max(gl*0.85,340/dens);let r=0;for(let y=24;y<=555;y+=step){const off=(r%2)?step/2:0;for(let x=210+off;x<=330;x+=step){add(x,y,gl);}r++;}}
+    if(motifLayout==='stripe'){
+      g.setAttribute('transform',`translate(${dx} ${dy}) rotate(${curDir} 270 300)`);
+      const colStep=Math.max(gl*1.15,150/dens), rowStep=gl*0.95;
+      for(let x=270-280;x<=270+280;x+=colStep)for(let y=-60;y<=660;y+=rowStep)add(x,y,gl);
+    } else {
+      g.setAttribute('transform',`translate(${dx} ${dy}) rotate(${rot} 270 300)`);
+      const step=Math.max(gl*0.85,340/dens);let r=0;for(let y=24;y<=555;y+=step){const off=(r%2)?step/2:0;for(let x=210+off;x<=330;x+=step){add(x,y,gl);}r++;}
+    }}
 }
 function draw(){
   el('baseRect').setAttribute('fill',colours[0]?colours[0].hex:'#12203f');
@@ -409,8 +421,8 @@ function buildInfo(){
   el('infocol').innerHTML=h;
 }
 
-/* ---- A4 portrait download (logo sized correctly + full sheet) ---- */
-function downloadPNG(){
+/* ---- A4 portrait sheet builder (vector SVG string) ---- */
+function buildSheetSVG(){
   const W=1240,H=1754,px=96;                     // A4 @ ~150dpi
   const logoSized=document.getElementById('logoMark').querySelector('svg').outerHTML
     .replace('<svg ','<svg x="'+(W-px-300)+'" y="66" width="300" height="86" ').replace(/clip0/g,'clipDL');
@@ -449,10 +461,22 @@ function downloadPNG(){
   s+=`<text x="${W/2}" y="${H-88}" text-anchor="middle" font-family="${F}" font-size="15" font-weight="700" fill="#2D2926">One+All</text>`;
   s+=`<text x="${W/2}" y="${H-64}" text-anchor="middle" font-family="${F}" font-size="12.5" fill="#6b7280">Unit 1A, Discovery Park, Crossley Road, Stockport, Cheshire, SK4 5DZ · 0161 477 7791 · theteam@oneandall.co.uk</text>`;
   s+=`</svg>`;
+  return {s,W,H};
+}
+function downloadPNG(){
+  const {s,W,H}=buildSheetSVG();
   const blob=new Blob([s],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
   img.onload=()=>{const sc=1.6,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);const a=document.createElement('a');a.download='new-tie-design.png';a.href=cv.toDataURL('image/png');a.click();};
   img.onerror=()=>{URL.revokeObjectURL(url);window.print();};
   img.src=url;
+}
+function downloadSVG(){
+  const {s,W,H}=buildSheetSVG();
+  const svg='<?xml version="1.0" encoding="UTF-8"?>\n'+s.replace('<svg ',`<svg width="${W}" height="${H}" `);
+  const a=document.createElement('a');
+  a.download='new-tie-design.svg';
+  a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  a.click();
 }
 
 try{initPickers();applyPlainUI();renderColours();renderMotifColours();}catch(e){var s=document.getElementById('a4sample');if(s)s.textContent='INIT-ERR: '+e.message;}
