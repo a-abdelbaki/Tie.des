@@ -36,7 +36,7 @@
   .lbl{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
   textarea,input[type=text],input[type=password]{width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--field);color:var(--ink);font-family:var(--sans);transition:border-color .15s,box-shadow .15s}
   textarea{min-height:118px;resize:vertical;line-height:1.55}
-  textarea.code{font-family:var(--mono);font-size:14px;line-height:1.6;word-break:break-all}
+  textarea.code{font-family:var(--mono);font-size:14px;line-height:1.7;word-break:normal;white-space:pre-wrap}
   textarea:focus,input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   .hint{font-size:12.5px;color:var(--faint);margin-top:8px}
   .pwrow{position:relative}
@@ -69,9 +69,9 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="eyebrow">AES-256 · client-side</p>
+  <p class="eyebrow">AES-256 · disguised as tech words</p>
   <h1>Secret Message Encoder</h1>
-  <p class="lead">Turn any message into an unreadable code. Only someone with the exact same key can turn it back. Everything runs on your device — nothing is ever sent anywhere.</p>
+  <p class="lead">Turn any message into an innocent-looking stream of tech words. Only someone with the exact same key can turn it back. Everything runs on your device — nothing is ever sent anywhere.</p>
 
   <div class="toggle">
     <button id="tabEnc" class="on" onclick="switchTab('enc')">Encrypt</button>
@@ -97,9 +97,9 @@
       <button class="btn ghost" onclick="clearPane('enc')">Clear</button>
     </div>
     <div class="out" id="encOut">
-      <div class="lbl">Code <button class="copy" onclick="copyOut('encCode',this)">Copy</button></div>
+      <div class="lbl">Encoded words <button class="copy" onclick="copyOut('encCode',this)">Copy</button></div>
       <textarea id="encCode" class="code" readonly></textarea>
-      <div class="hint">Share this freely. It's useless without the key.</div>
+      <div class="hint">Share these words freely. They're useless without the key.</div>
     </div>
     <div class="msg" id="encMsgBox"></div>
   </div>
@@ -107,8 +107,8 @@
   <!-- DECRYPT -->
   <div id="paneDec" style="display:none">
     <div class="field">
-      <div class="lbl">Code</div>
-      <textarea id="decCode" class="code" placeholder="Paste the code you received…"></textarea>
+      <div class="lbl">Encoded words</div>
+      <textarea id="decCode" class="code" placeholder="Paste the tech words you received…"></textarea>
     </div>
     <div class="field">
       <div class="lbl">Secret key</div>
@@ -133,9 +133,10 @@
     <ul>
       <li><b>AES-256-GCM</b> — the same authenticated cipher used by banks and governments.</li>
       <li><b>PBKDF2, 250,000 rounds</b> stretches your passphrase into a full-strength key and makes brute-forcing extremely slow.</li>
-      <li>A fresh random <b>salt</b> and <b>nonce</b> every time, so the same message encrypts differently each time.</li>
+      <li>A fresh random <b>salt</b> and <b>nonce</b> every time, so the same message produces different words each time.</li>
+      <li>The output is real words only for <b>disguise</b> — the security comes entirely from the encryption underneath.</li>
       <li>Runs <b>entirely on your device</b> — no message or key ever leaves it.</li>
-      <li>Tamper with the code and decryption <b>fails safely</b> instead of returning wrong text.</li>
+      <li>Change any of the words and decryption <b>fails safely</b> instead of returning wrong text.</li>
     </ul>
   </details>
 </div>
@@ -168,8 +169,29 @@ async function copyOut(id, btn){
   try { await navigator.clipboard.writeText(val); const t=btn.textContent; btn.textContent='Copied'; setTimeout(()=>btn.textContent=t,1200); }
   catch(e){ $(id).select(); }
 }
-function bytesToB64(bytes){ let s=''; for(const b of bytes) s+=String.fromCharCode(b); return btoa(s); }
-function b64ToBytes(b64){ const s=atob(b64); const out=new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i); return out; }
+// 256-word tech-news vocabulary — one word per byte value (0–255).
+const WORDS=["startup","founder","venture","funding","seed","series","valuation","unicorn","ipo","merger","acquisition","layoffs","hiring","engineer","developer","designer","product","roadmap","launch","release","update","patch","bugfix","rollout","beta","preview","demo","keynote","conference","summit","chip","processor","silicon","transistor","wafer","fabrication","foundry","nanometer","core","cluster","server","datacenter","cloud","edge","latency","bandwidth","throughput","uptime","downtime","outage","algorithm","model","neural","network","training","inference","dataset","parameter","weight","gradient","transformer","token","prompt","context","reasoning","agent","robotics","automation","sensor","drone","battery","charging","voltage","circuit","board","module","firmware","hardware","software","platform","framework","library","package","dependency","compiler","runtime","kernel","driver","protocol","packet","router","switch","gateway","firewall","encryption","cipher","hash","signature","certificate","keypair","password","passkey","biometric","fingerprint","faceid","authentication","authorization","identity","privacy","breach","leak","exploit","malware","ransomware","phishing","patchday","vulnerability","threat","quantum","qubit","entanglement","superposition","annealing","lattice","photon","laser","optics","fiber","satellite","orbit","launchpad","rocket","booster","payload","telemetry","spacecraft","rover","lander","display","pixel","resolution","refresh","oled","microled","touchscreen","haptics","gesture","stylus","camera","lens","aperture","megapixel","zoom","shutter","autofocus","stabilization","capture","exposure","memory","storage","cache","register","buffer","ssd","nvme","dram","flash","gpu","tpu","accelerator","vector","matrix","tensor","pipeline","shader","render","frame","browser","tab","cookie","session","engine","javascript","webassembly","canvas","database","query","index","shard","replica","backup","restore","migration","schema","container","image","registry","orchestration","deployment","scaling","pod","node","service","repository","commit","branch","merge","review","workflow","artifact","metric","dashboard","analytics","logging","tracing","monitoring","alerting","incident","subscription","license","tier","enterprise","freemium","paywall","churn","retention","conversion","headset","goggles","avatar","metaverse","hologram","immersion","controller","electric","autonomous","lidar","radar","navigation","mapping","grid","infrastructure","opensource","benchmark","regulation","antitrust","compliance","governance","wearable","smartwatch","earbuds","speaker","microphone","bluetooth","wireless","roaming"];
+const WORD_INDEX = (() => { const m = Object.create(null); WORDS.forEach((w,i)=>m[w]=i); return m; })();
+
+// bytes -> readable tech words; wrap into lines of 8 so it reads like text
+function bytesToWords(bytes){
+  const out = [];
+  for (let i=0;i<bytes.length;i++){
+    out.push(WORDS[bytes[i]]);
+    if ((i+1) % 8 === 0 && i !== bytes.length-1) out.push('\n');
+  }
+  return out.join(' ').replace(/ \n /g,'\n');
+}
+function wordsToBytes(text){
+  const tokens = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const out = new Uint8Array(tokens.length);
+  for (let i=0;i<tokens.length;i++){
+    const idx = WORD_INDEX[tokens[i]];
+    if (idx === undefined) throw new Error('unknown word: ' + tokens[i]);
+    out[i] = idx;
+  }
+  return out;
+}
 
 async function deriveKey(passphrase, salt){
   const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
@@ -190,19 +212,20 @@ async function doEncrypt(){
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, enc.encode(message)));
     const bundle = new Uint8Array(salt.length + iv.length + ct.length);
     bundle.set(salt,0); bundle.set(iv,salt.length); bundle.set(ct,salt.length+iv.length);
-    $('encCode').value = bytesToB64(bundle);
+    $('encCode').value = bytesToWords(bundle);
     $('encOut').classList.add('show');
-    setMsg('encMsgBox','Encrypted. Share the code below.','ok');
+    setMsg('encMsgBox','Encrypted. Share the words below.','ok');
   } catch(e){ setMsg('encMsgBox','Something went wrong while encrypting.','err'); }
 }
 async function doDecrypt(){
   const code = $('decCode').value.trim(), pass = $('decKey').value;
   setMsg('decMsgBox','','');
-  if (!code){ setMsg('decMsgBox','Please paste a code.','err'); return; }
+  if (!code){ setMsg('decMsgBox','Please paste the words.','err'); return; }
   if (!pass){ setMsg('decMsgBox','Please enter the secret key.','err'); return; }
   let bundle;
-  try { bundle = b64ToBytes(code); } catch(e){ setMsg('decMsgBox','That does not look like a valid code.','err'); return; }
-  if (bundle.length < 29){ setMsg('decMsgBox','That code is incomplete or invalid.','err'); return; }
+  try { bundle = wordsToBytes(code); }
+  catch(e){ setMsg('decMsgBox','Contains a word that is not part of the code: ' + e.message.replace('unknown word: ',''),'err'); return; }
+  if (bundle.length < 29){ setMsg('decMsgBox','That message is incomplete or invalid.','err'); return; }
   try {
     const salt = bundle.slice(0,16), iv = bundle.slice(16,28), ct = bundle.slice(28);
     const key = await deriveKey(pass, salt);
